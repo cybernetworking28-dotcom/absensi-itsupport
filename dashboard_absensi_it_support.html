@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Support Attendance - DigiServe</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS Excel Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        digired: '#DC2626',
+                        digidark: '#0F172A',
+                        digiprimary: '#1E293B',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+        .live-dot {
+            animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- Sidebar Desktop -->
+        <aside class="hidden md:flex flex-col w-64 bg-gradient-to-b from-black via-zinc-900 to-stone-950 text-white border-r border-zinc-800/80 shrink-0">
+            <div class="p-6 border-b border-zinc-800/80 flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-digired flex items-center justify-center font-bold text-white text-xl shadow-lg shadow-red-600/30">
+                    d
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base tracking-wider uppercase text-white">DIGISERVE</h1>
+                    <p class="text-[11px] text-slate-400 font-medium">by Telkom Indonesia</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-semibold text-sm transition-all bg-zinc-800/80 text-white shadow-sm">
+                    <i class="fa-solid fa-house-chimney w-5 text-center"></i>
+                    <span>Dashboard Absensi</span>
+                </button>
+                <button onclick="switchTab('excel-view')" id="nav-excel-view" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-400 hover:text-white hover:bg-zinc-800/40 transition-all">
+                    <i class="fa-solid fa-file-excel w-5 text-center"></i>
+                    <span>Jadwal (Excel View)</span>
+                </button>
+                <button onclick="switchTab('history')" id="nav-history" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-400 hover:text-white hover:bg-zinc-800/40 transition-all">
+                    <i class="fa-solid fa-file-lines w-5 text-center"></i>
+                    <span>Riwayat Absensi</span>
+                </button>
+                <button onclick="openCheckInOutInput()" id="nav-checkin-input" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-400 hover:text-white hover:bg-zinc-800/40 transition-all">
+                    <i class="fa-solid fa-user-pen w-5 text-center"></i>
+                    <span>Input Manual Data</span>
+                </button>
+                <button onclick="confirmResetData()" id="nav-reset" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm text-rose-400 hover:text-white hover:bg-rose-950/50 transition-all">
+                    <i class="fa-solid fa-rotate-right w-5 text-center"></i>
+                    <span>Reset Seluruh Data</span>
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-zinc-800/80 text-xs text-slate-400 flex items-center justify-between" title="Indikator koneksi database">
+                <div class="flex items-center space-x-2">
+                    <span id="sidebar-cloud-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 live-dot"></span>
+                    <span id="sidebar-cloud-text" class="font-medium text-slate-300">Local Mode</span>
+                </div>
+                <span class="text-[10px] bg-zinc-800 px-2 py-1 rounded text-slate-400">v3.1 Realtime</span>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+            
+            <header class="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between shrink-0 z-10 transition-colors duration-200">
+                <div class="flex items-center space-x-3 sm:space-x-4">
+                    <button onclick="toggleMobileMenu()" class="md:hidden text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white focus:outline-none p-2">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                    <div>
+                        <h2 id="header-title" class="font-bold text-slate-900 dark:text-slate-100 text-base sm:text-lg">Dashboard Absensi</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Sistem Manajemen Kehadiran & Shift IT Support</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <button onclick="toggleDarkMode()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 flex items-center justify-center transition-all shadow-sm" title="Toggle Dark/Light Mode">
+                        <i id="theme-icon" class="fa-solid fa-moon text-sm sm:text-base"></i>
+                    </button>
+
+                    <div class="hidden sm:flex items-center space-x-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200" title="Indikator koneksi ke server">
+                        <span id="header-cloud-dot" class="w-2 h-2 rounded-full bg-amber-500 live-dot"></span>
+                        <span id="header-cloud-text">Local Mode</span>
+                    </div>
+                    <div class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-right">
+                        <div id="header-date" class="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Memuat tanggal...</div>
+                        <div id="header-clock" class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100 font-mono tracking-wider">00:00:00 WIB</div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 pb-24 md:pb-8">
+
+                <div id="tab-dashboard" class="space-y-6">
+                    
+                    <!-- Summary Cards Bar -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center space-x-4 transition-colors duration-200">
+                            <div class="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl font-bold">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total User</p>
+                                <h3 id="stat-total-user" class="text-xl font-extrabold text-slate-900 dark:text-slate-100">2</h3>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center space-x-4 transition-colors duration-200">
+                            <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl font-bold">
+                                <i class="fa-solid fa-user-check"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Check In</p>
+                                <h3 id="stat-checkin" class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">0</h3>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center space-x-4 transition-colors duration-200">
+                            <div class="w-12 h-12 rounded-xl bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400 flex items-center justify-center text-xl font-bold">
+                                <i class="fa-solid fa-user-clock"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Check Out</p>
+                                <h3 id="stat-checkout" class="text-xl font-extrabold text-violet-600 dark:text-violet-400">0</h3>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center space-x-4 transition-colors duration-200">
+                            <div class="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl font-bold">
+                                <i class="fa-solid fa-user-slash"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Belum Absen</p>
+                                <h3 id="stat-unmarked" class="text-xl font-extrabold text-amber-600 dark:text-amber-400">2</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Attendance Control Card -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        
+                        <!-- Left Control Panel -->
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 transition-colors duration-200">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Pilih IT Support</label>
+                                <select id="user-select" onchange="handleUserChange()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 font-semibold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-digired focus:outline-none">
+                                    <option value="u1">Dwi Kurniawan</option>
+                                    <option value="u2">Deka Rahmat S</option>
+                                </select>
+                            </div>
+
+                            <!-- Shift Status Card -->
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Shift Hari Ini</span>
+                                    <span id="shift-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">Pagi</span>
+                                </div>
+                                <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700">
+                                    <span class="text-sm font-medium text-slate-600 dark:text-slate-300">Jam Kerja</span>
+                                    <span id="shift-hours" class="text-sm font-bold text-slate-900 dark:text-slate-100">10:00 - 18:00 WIB</span>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="space-y-3 pt-2">
+                                <button id="btn-checkin" onclick="handleCheckIn()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-right-to-bracket text-lg"></i>
+                                    <span>Check In Sekarang</span>
+                                </button>
+                                <button id="btn-checkout" onclick="handleCheckOut()" class="w-full bg-violet-600 hover:bg-violet-700 active:scale-[0.98] text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-violet-600/20 transition-all flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-right-from-bracket text-lg"></i>
+                                    <span>Check Out Sekarang</span>
+                                </button>
+                                <button id="btn-reset-today" onclick="handleResetToday()" class="w-full bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 font-bold py-3 px-6 rounded-xl transition-all flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-rotate-right text-base"></i>
+                                    <span>Reset Absensi Hari Ini</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right Status & Realtime Display -->
+                        <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-6 transition-colors duration-200">
+                            <div>
+                                <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                                    <div>
+                                        <h3 id="display-username" class="text-lg font-bold text-slate-900 dark:text-slate-100">Dwi Kurniawan</h3>
+                                        <p id="display-date-str" class="text-xs font-medium text-slate-500 dark:text-slate-400">Memuat tanggal...</p>
+                                    </div>
+                                    <div id="attendance-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                        Belum Check In
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                                    <div class="p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40 flex items-center space-x-4">
+                                        <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl font-bold">
+                                            <i class="fa-solid fa-clock-rotate-left"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">Jam Check In</p>
+                                            <h4 id="display-checkin-time" class="text-2xl font-black text-emerald-900 dark:text-emerald-200 font-mono mt-0.5">-</h4>
+                                        </div>
+                                    </div>
+
+                                    <div class="p-5 rounded-2xl bg-violet-50/50 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900/40 flex items-center space-x-4">
+                                        <div class="w-12 h-12 rounded-xl bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400 flex items-center justify-center text-xl font-bold">
+                                            <i class="fa-solid fa-clock"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs font-bold text-violet-800 dark:text-violet-400 uppercase tracking-wider">Jam Check Out</p>
+                                            <h4 id="display-checkout-time" class="text-2xl font-black text-violet-900 dark:text-violet-200 font-mono mt-0.5">-</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 flex items-start space-x-3 text-xs text-blue-800 dark:text-blue-300">
+                                <i class="fa-solid fa-circle-info text-blue-600 dark:text-blue-400 mt-0.5 text-sm"></i>
+                                <div>
+                                    <span class="font-bold">Info Sinkronisasi:</span> <span id="sync-info-text">Saat ini aplikasi berjalan di Mode Lokal (offline antar perangkat). Untuk menghubungkan absensi Dwi dan Deka agar sinkron antar laptop, pastikan Anda telah memasukkan Konfigurasi Firebase pada kode sumber.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div id="tab-excel-view" class="space-y-6 hidden">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors duration-200">
+                        <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div>
+                                <h3 id="excel-title-1" class="font-bold text-slate-900 dark:text-slate-100 text-lg flex items-center space-x-2">
+                                    <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                                    <span>Laporan Resmi Bulanan</span>
+                                </h3>
+                                <p id="excel-title-2" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Format dokumen bulanan resmi</p>
+                            </div>
+                            <button onclick="downloadOfficialExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center space-x-2 transition-all self-start sm:self-auto">
+                                <i class="fa-solid fa-download"></i>
+                               <span>Download File Excel</span>
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto p-4 bg-slate-50 dark:bg-slate-950">
+                            <div class="min-w-[900px] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg shadow-sm text-xs font-sans">
+                                <div id="excel-title-3" class="bg-[#1b4332] text-white p-3 text-center font-bold tracking-wider text-sm border-b border-slate-300 dark:border-slate-700 uppercase">
+                                    LAPORAN RESMI BULANAN (IT Support - DigiServe)
+                                </div>
+                                <table class="w-full border-collapse text-center">
+                                    <thead>
+                                        <tr class="bg-[#2d6a4f] text-white text-[11px] font-bold">
+                                            <th rowspan="2" class="border border-slate-300 dark:border-slate-700 p-2 w-24">Tanggal</th>
+                                            <th rowspan="2" class="border border-slate-300 dark:border-slate-700 p-2 w-24">Hari</th>
+                                            <th colspan="3" class="border border-slate-300 dark:border-slate-700 p-2 bg-[#40916c]">Deka Rahmat S</th>
+                                            <th rowspan="2" class="border border-slate-300 dark:border-slate-700 p-2 w-28 bg-[#2d6a4f]">Break Time</th>
+                                            <th colspan="3" class="border border-slate-300 dark:border-slate-700 p-2 bg-[#40916c]">Dwi Kurniawan</th>
+                                        </tr>
+                                        <tr class="bg-[#52b788] text-white text-[10px] font-bold">
+                                            <th class="border border-slate-300 dark:border-slate-700 p-1.5">Check-In</th>
+                                            <th class="border border-slate-300 dark:border-slate-700 p-1.5">Check-Out</th>
+                                            <th class="border border-slate-300 dark:border-slate-700 p-1.5">Status</th>
+                                            <th class="border border-slate-300 dark:border-slate-700 p-1.5">Check-In</th>
+                                            <th class="border border-slate-300 dark:border-slate-700 p-1.5">Check-Out</th>
+                                            <th class="border border-slate-300 dark:border-slate-700 p-1.5">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="excel-view-tbody" class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-history" class="space-y-6 hidden">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors duration-200">
+                        <div class="p-6 border-b border-slate-200 dark:border-slate-800 space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                <div>
+                                    <h3 class="font-bold text-slate-900 dark:text-slate-100 text-lg">Riwayat Absensi & Panel Admin</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Filter dan kelola seluruh data kehadiran IT Support</p>
+                                </div>
+                                <button onclick="confirmResetData()" class="bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-700 dark:text-rose-300 px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-2 self-start">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                    <span>Reset Seluruh Data</span>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Filter Tanggal</label>
+                                    <input type="date" id="filter-date" onchange="renderHistoryTable()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Filter IT Support</label>
+                                    <select id="filter-user" onchange="renderHistoryTable()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                                        <option value="ALL">Semua User</option>
+                                        <option value="u1">Dwi Kurniawan</option>
+                                        <option value="u2">Deka Rahmat S</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Filter Status</label>
+                                    <select id="filter-status" onchange="renderHistoryTable()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                                        <option value="ALL">Semua Status</option>
+                                        <option value="Hadir">Hadir</option>
+                                        <option value="Terlambat">Terlambat</option>
+                                        <option value="Belum Check In">Belum Check In</option>
+                                        <option value="Sudah Check Out">Sudah Check Out</option>
+                                        <option value="Libur / Off">Libur / Off</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider text-[11px]">
+                                        <th class="p-4">No</th>
+                                        <th class="p-4">Nama User</th>
+                                        <th class="p-4">Tanggal & Hari</th>
+                                        <th class="p-4">Shift</th>
+                                        <th class="p-4">Check-In</th>
+                                        <th class="p-4">Check-Out</th>
+                                        <th class="p-4">Durasi Kerja</th>
+                                        <th class="p-4">Status Kehadiran</th>
+                                        <th class="p-4 text-center">Aksi (Admin)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="history-table-tbody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+
+            <!-- Mobile Bottom Navigation Bar -->
+            <div class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-2 flex items-center justify-around shadow-lg">
+                <button onclick="switchTab('dashboard')" id="bottom-nav-dashboard" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-digired dark:text-rose-400 font-bold text-[10px] space-y-1 transition-all">
+                    <i class="fa-solid fa-house-chimney text-base"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('excel-view')" id="bottom-nav-excel-view" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium text-[10px] space-y-1 transition-all">
+                    <i class="fa-solid fa-file-excel text-base"></i>
+                    <span>Jadwal</span>
+                </button>
+                <button onclick="switchTab('history')" id="bottom-nav-history" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium text-[10px] space-y-1 transition-all">
+                    <i class="fa-solid fa-file-lines text-base"></i>
+                    <span>Riwayat</span>
+                </button>
+                <button onclick="openCheckInOutInput()" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium text-[10px] space-y-1 transition-all">
+                    <i class="fa-solid fa-user-pen text-base"></i>
+                    <span>Input</span>
+                </button>
+                <button onclick="confirmResetData()" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-rose-500 hover:text-rose-600 font-medium text-[10px] space-y-1 transition-all">
+                    <i class="fa-solid fa-rotate-right text-base"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Sidebar Modal -->
+    <div id="edit-sidebar-backdrop" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden transition-opacity duration-300" onclick="closeEditModal()"></div>
+    <div id="edit-sidebar" class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white dark:bg-slate-900 shadow-2xl border-l border-slate-200 dark:border-slate-800 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col text-slate-800 dark:text-slate-100">
+        <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+            <div>
+                <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">Input & Edit Check-In / Out</h3>
+                <p id="edit-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">Memuat data...</p>
+            </div>
+            <button onclick="closeEditModal()" class="w-9 h-9 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 flex items-center justify-center transition-all">
+                <i class="fa-solid fa-xmark text-base"></i>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            <input type="hidden" id="edit-record-id">
+            
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-2">Shift Kerja</label>
+                <select id="edit-shift" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <option value="Pagi">Pagi (10:00 - 18:00)</option>
+                    <option value="Siang">Siang (10:00 - 18:00)</option>
+                    <option value="Libur / Off">Libur / Off</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-2">Jam Check-In</label>
+                    <input type="text" id="edit-checkin" placeholder="09:00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-xs font-semibold text-slate-800 dark:text-slate-100 font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-2">Jam Check-Out</label>
+                    <input type="text" id="edit-checkout" placeholder="17:00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-xs font-semibold text-slate-800 dark:text-slate-100 font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-2">Status Kehadiran</label>
+                <select id="edit-status" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <option value="Hadir">Hadir</option>
+                    <option value="Terlambat">Terlambat</option>
+                    <option value="Belum Check In">Belum Check In</option>
+                    <option value="Sudah Check Out">Sudah Check Out</option>
+                    <option value="Libur / Off">Libur / Off</option>
+                </select>
+            </div>
+        </div>
+        <div class="p-6 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end space-x-3">
+            <button onclick="closeEditModal()" class="px-5 py-3 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition-all">Batal</button>
+            <button onclick="saveEditRecord()" class="px-6 py-3 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20 transition-all flex items-center space-x-2">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>Simpan Perubahan</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast & Confirm Modals -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col space-y-3 pointer-events-none"></div>
+
+    <div id="reset-modal-backdrop" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl font-bold">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100">Konfirmasi Reset Seluruh Data</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Apakah Anda yakin ingin mereset seluruh riwayat absensi secara permanen?</p>
+            </div>
+            <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">Batal</button>
+                <button onclick="executeResetData()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-600/20 transition-all flex items-center space-x-2">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Ya, Reset Data</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================================
+        // PENTING UNTUK SINKRONISASI REALTIME ANTAR LAPTOP:
+        // Gunakan struktur path wajib '/artifacts/{appId}/public/data/{collectionName}' agar data
+        // tersimpan di satu ruang publik yang sama dan langsung saling sync antar perangkat secara live.
+        // =========================================================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'digiserve-it-support-realtime-v4';
+        const firebaseConfig = {
+    apiKey: "AIzaSyBRWs48DhkSex4XX5oVN-p5jHboZgNOpo",
+    authDomain: "absensi-itsupport.firebaseapp.com",
+    projectId: "absensi-itsupport",
+    storageBucket: "absensi-itsupport.firebasestorage.app",
+    messagingSenderId: "300658756737",
+    appId: "1:300658756737:web:5d5b5baa5604b81fee5180",
+    measurementId: "G-2B3QSZRDCK"
+};
+        let app, db, auth;
+        let attendanceData = [];
+        let useFirebase = false;
+
+        const users = {
+            'u1': { name: 'Dwi Kurniawan', initials: 'DK' },
+            'u2': { name: 'Deka Rahmat S', initials: 'DR' }
+        };
+
+        let currentUser = 'u1';
+        let currentTab = 'dashboard';
+
+        function getTodayDateStr() {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const yyyy = now.getFullYear();
+            return `${dd}/${mm}/${yyyy}`; 
+        }
+
+        const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        
+        function getCurrentMonthYearStr() {
+            const now = new Date();
+            return `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+        }
+        
+        function getDayName(dateStr) {
+            const parts = dateStr.split('/');
+            const d = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            return days[d.getDay()] || 'Jumat';
+        }
+
+        async function initFirebase() {
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                useFirebase = true;
+                updateCloudStatusUI(true);
+                setupRealtimeListener();
+            } catch (e) {
+                console.warn("Gagal terhubung ke Cloud. Berjalan di Mode Lokal:", e.message);
+                useFirebase = false;
+                updateCloudStatusUI(false);
+                attendanceData = getStorageData();
+                initAppUI();
+            }
+        }
+
+        function updateCloudStatusUI(isOnline) {
+            const infoText = document.getElementById('sync-info-text');
+            if (isOnline) {
+                if(infoText) infoText.innerHTML = `Data absensi ini tersimpan secara <b>Real-Time Cloud Synced</b>. Jika Deka melakukan check-in di laptopnya, data akan langsung muncul di laptop Mas Dwi seketika tanpa perlu refresh.`;
+            } else {
+                if(infoText) infoText.innerHTML = `Aplikasi sedang berjalan di <b>Local Mode</b>. Pastikan token/konfigurasi Cloud aktif agar data sinkron antar laptop.`;
+            }
+        }
+
+        function getStorageData() {
+            let data = localStorage.getItem('digiserve_attendance_realtime_v4');
+            if (!data) {
+                let initial = [];
+                localStorage.setItem('digiserve_attendance_realtime_v4', JSON.stringify(initial));
+                return initial;
+            }
+            return JSON.parse(data);
+        }
+
+        function saveStorageData(data) {
+            localStorage.setItem('digiserve_attendance_realtime_v4', JSON.stringify(data));
+        }
+
+        async function setupRealtimeListener() {
+            if (!db) return;
+            // RULE 1: STRICT PATH FOR PUBLIC DATA SHARING
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'attendance_realtime_records');
+            
+            // RULE 2 & ERROR CALLBACK REQUIRED FOR ONSNAPSHOT
+            onSnapshot(colRef, (snapshot) => {
+                attendanceData = [];
+                snapshot.forEach(docSnap => {
+                    attendanceData.push(docSnap.data());
+                });
+                initAppUI();
+            }, (error) => {
+                console.error("Firestore snapshot error:", error);
+                useFirebase = false;
+                updateCloudStatusUI(false);
+                attendanceData = getStorageData();
+                initAppUI();
+            });
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('digiserve_theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').className = 'fa-solid fa-sun text-base text-amber-400';
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('theme-icon').className = 'fa-solid fa-moon text-base';
+            }
+        }
+
+        window.toggleDarkMode = function() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('digiserve_theme', isDark ? 'dark' : 'light');
+            document.getElementById('theme-icon').className = isDark ? 'fa-solid fa-sun text-base text-amber-400' : 'fa-solid fa-moon text-base';
+            showToast(isDark ? "🌙 Dark Mode diaktifkan" : "☀️ Light Mode diaktifkan", isDark ? "violet" : "emerald");
+        }
+
+        window.switchTab = function(tabId) {
+            currentTab = tabId;
+            ['dashboard', 'excel-view', 'history'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                let navBtn = document.getElementById(`nav-${t}`);
+                if (navBtn) navBtn.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-400 hover:text-white hover:bg-slate-800/40 transition-all";
+                let bottomNavBtn = document.getElementById(`bottom-nav-${t}`);
+                if (bottomNavBtn) bottomNavBtn.className = "flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 font-medium text-[10px] space-y-1 transition-all";
+            });
+
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            let activeNav = document.getElementById(`nav-${tabId}`);
+            if (activeNav) activeNav.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-semibold text-sm bg-slate-800 text-white shadow-sm";
+            let activeBottomNav = document.getElementById(`bottom-nav-${tabId}`);
+            if (activeBottomNav) activeBottomNav.className = "flex flex-col items-center justify-center py-1 px-3 rounded-xl text-digired dark:text-rose-400 font-bold text-[10px] space-y-1 transition-all";
+
+            let titleMap = { 'dashboard': 'Dashboard Absensi', 'excel-view': 'Jadwal (Excel View)', 'history': 'Riwayat Absensi' };
+            document.getElementById('header-title').innerText = titleMap[tabId];
+
+            if (tabId === 'excel-view') renderExcelViewTable();
+            if (tabId === 'history') renderHistoryTable();
+        }
+
+        window.toggleMobileMenu = function() {
+            document.getElementById('mobile-menu')?.classList.toggle('hidden');
+        }
+
+        window.handleUserChange = function() {
+            currentUser = document.getElementById('user-select').value;
+            updateDashboardView();
+        }
+
+        function updateDashboardView() {
+            const todayStr = getTodayDateStr(); 
+            const record = attendanceData.find(r => r.userId === currentUser && r.date === todayStr) || {
+                shift: 'Pagi', checkInTime: null, checkOutTime: null, status: 'Belum Check In'
+            };
+
+            document.getElementById('display-username').innerText = users[currentUser].name;
+            document.getElementById('shift-badge').innerText = record.shift;
+            document.getElementById('shift-hours').innerText = record.shift === 'Libur / Off' ? 'Libur / Off' : '10:00 - 18:00 WIB';
+
+            document.getElementById('display-checkin-time').innerText = record.checkInTime || '-';
+            document.getElementById('display-checkout-time').innerText = record.checkOutTime || '-';
+
+            const badge = document.getElementById('attendance-status-badge');
+            badge.innerText = record.status;
+            badge.className = `px-3 py-1 rounded-full text-xs font-bold ${getStatusBadgeClass(record.status)}`;
+
+            const todayRecords = attendanceData.filter(r => r.date === todayStr);
+            document.getElementById('stat-total-user').innerText = 2;
+            document.getElementById('stat-checkin').innerText = todayRecords.filter(r => r.checkInTime).length;
+            document.getElementById('stat-checkout').innerText = todayRecords.filter(r => r.checkOutTime).length;
+            document.getElementById('stat-unmarked').innerText = 2 - todayRecords.filter(r => r.checkInTime).length;
+        }
+
+        function getStatusBadgeClass(status) {
+            switch(status) {
+                case 'Hadir': return 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300';
+                case 'Terlambat': return 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300';
+                case 'Belum Check In': return 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
+                case 'Sudah Check Out': return 'bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300';
+                case 'Libur / Off': return 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300';
+                default: return 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
+            }
+        }
+
+        window.handleCheckIn = async function() {
+            const todayStr = getTodayDateStr();
+            let record = attendanceData.find(r => r.userId === currentUser && r.date === todayStr);
+
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const newStatus = timeStr > '10:15' ? 'Terlambat' : 'Hadir';
+            const recordId = `${currentUser}_${todayStr.replace(/\//g, '_')}`;
+
+            if (!record) {
+                record = {
+                    id: recordId,
+                    userId: currentUser,
+                    userName: users[currentUser].name,
+                    date: todayStr,
+                    day: getDayName(todayStr),
+                    shift: 'Pagi',
+                    checkInTime: timeStr,
+                    checkOutTime: null,
+                    status: newStatus,
+                    timestamp: now.getTime()
+                };
+            } else {
+                if (record.checkInTime) {
+                    showToast("⚠️ Check In sudah dilakukan pada " + record.checkInTime, "amber");
+                    return;
+                }
+                record.checkInTime = timeStr;
+                record.status = newStatus;
+                record.timestamp = now.getTime();
+            }
+
+            if (useFirebase && db) {
+                try {
+                    // RULE 1: STRICT PATH FOR FIRESTORE DOCUMENT WRITES
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance_realtime_records', recordId), record, { merge: true });
+                } catch (e) {
+                    console.error("Firestore write error:", e);
+                }
+            } else {
+                let idx = attendanceData.findIndex(r => r.id === recordId);
+                if (idx >= 0) attendanceData[idx] = record;
+                else attendanceData.push(record);
+                saveStorageData(attendanceData);
+                initAppUI();
+            }
+            showToast(`✓ Check In berhasil\n${users[currentUser].name} — ${timeStr} WIB`, "emerald");
+        }
+
+        window.handleCheckOut = async function() {
+            const todayStr = getTodayDateStr();
+            let record = attendanceData.find(r => r.userId === currentUser && r.date === todayStr);
+
+            if (!record || !record.checkInTime) {
+                showToast("⚠️ Belum melakukan Check In hari ini!", "amber");
+                return;
+            }
+            if (record.checkOutTime) {
+                showToast("⚠️ Check Out sudah dilakukan pada " + record.checkOutTime, "amber");
+                return;
+            }
+
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            record.checkOutTime = timeStr;
+            record.status = 'Sudah Check Out';
+
+            if (useFirebase && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance_realtime_records', record.id), record, { merge: true });
+                } catch (e) {
+                    console.error("Firestore write error:", e);
+                }
+            } else {
+                saveStorageData(attendanceData);
+                initAppUI();
+            }
+            showToast(`✓ Check Out berhasil\n${users[currentUser].name} — ${timeStr} WIB`, "violet");
+        }
+
+        window.handleResetToday = async function() {
+            const todayStr = getTodayDateStr();
+            let record = attendanceData.find(r => r.userId === currentUser && r.date === todayStr);
+            if (!record) {
+                showToast("⚠️ Belum ada data absensi hari ini untuk direset.", "amber");
+                return;
+            }
+
+            record.checkInTime = null;
+            record.checkOutTime = null;
+            record.status = 'Belum Check In';
+
+            if (useFirebase && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance_realtime_records', record.id), record, { merge: true });
+                } catch (e) {
+                    console.error("Firestore write error:", e);
+                }
+            } else {
+                saveStorageData(attendanceData);
+                initAppUI();
+            }
+            showToast(`🔄 Absensi hari ini untuk ${users[currentUser].name} berhasil direset!`, "amber");
+        }
+
+        window.renderExcelViewTable = function() {
+            const tbody = document.getElementById('excel-view-tbody');
+            tbody.innerHTML = '';
+
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            const daysInMonth = new Date(year, month + 1, 0).getDate(); 
+            const monthStr = String(month + 1).padStart(2, '0');
+            const monthYearText = getCurrentMonthYearStr();
+
+            document.getElementById('excel-title-1').innerHTML = `<i class="fa-solid fa-file-excel text-emerald-600"></i><span>Laporan Resmi Bulanan - ${monthYearText}</span>`;
+            document.getElementById('excel-title-2').innerText = `Format dokumen bulanan resmi ${monthYearText}`;
+            document.getElementById('excel-title-3').innerText = `LAPORAN RESMI BULANAN - ${monthYearText.toUpperCase()} (IT Support - DigiServe)`;
+
+            for (let i = 1; i <= daysInMonth; i++) {
+                let dateStr = `${String(i).padStart(2, '0')}/${monthStr}/${year}`;
+                let dayName = getDayName(dateStr);
+                let rDeka = attendanceData.find(r => r.date === dateStr && r.userId === 'u2') || { shift: 'Pagi', checkInTime: null, checkOutTime: null, status: 'Belum Check In', day: dayName };
+                let rDwi = attendanceData.find(r => r.date === dateStr && r.userId === 'u1') || { shift: 'Pagi', checkInTime: null, checkOutTime: null, status: 'Belum Check In', day: dayName };
+
+                let isWeekend = dayName === 'Sabtu' || dayName === 'Minggu';
+
+                let tr = document.createElement('tr');
+                tr.className = isWeekend ? 'bg-red-50/60 dark:bg-red-950/20 text-slate-400' : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200';
+
+                if (isWeekend) {
+                    tr.innerHTML = `<td class="border border-slate-300 dark:border-slate-700 p-2 italic">${dateStr}</td><td class="border border-slate-300 dark:border-slate-700 p-2 italic font-semibold text-rose-500">${dayName}</td><td class="border border-slate-300 dark:border-slate-700 p-2">-</td><td class="border border-slate-300 dark:border-slate-700 p-2">-</td><td class="border border-slate-300 dark:border-slate-700 p-2 text-rose-500 font-semibold">Libur</td><td class="border border-slate-300 dark:border-slate-700 p-2 text-slate-500">12:00 - 13:00</td><td class="border border-slate-300 dark:border-slate-700 p-2">-</td><td class="border border-slate-300 dark:border-slate-700 p-2">-</td><td class="border border-slate-300 dark:border-slate-700 p-2 text-rose-500 font-semibold">Libur</td>`;
+                } else {
+                    tr.innerHTML = `
+                        <td class="border border-slate-300 dark:border-slate-700 p-2 font-semibold">${dateStr}</td>
+                        <td class="border border-slate-300 dark:border-slate-700 p-2">${dayName}</td>
+                        <td class="border border-slate-300 dark:border-slate-700 p-2 font-mono">${rDeka.checkInTime || '-'}</td>
+                        <td class="border border-slate-300 dark:border-slate-700 p-2 font-mono">${rDeka.checkOutTime || '-'}</td>
+                        <td class="border border-slate-300 dark:border-slate-700 p-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${getStatusBadgeClass(rDeka.status)}">${rDeka.status}</span></td>
+                        <td class="border border-slate-300 dark:border-slate-700 p-2 text-slate-600 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-800/40">12:00 - 13:00</td>
+                        <td class="border border-slate-300 dark:border-slate-700 p-2 font-mono">${rDwi.checkInTime || '-'}</td>
+                        <td class="border border-slate-300 dark:border-slate-700 p-2 font-mono">${rDwi.checkOutTime || '-'}</td>
+                        <td class="border border-slate-300 dark:border-slate-700 p-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${getStatusBadgeClass(rDwi.status)}">${rDwi.status}</span></td>
+                    `;
+                }
+                tbody.appendChild(tr);
+            }
+        }
+
+        window.renderHistoryTable = function() {
+            const filterDate = document.getElementById('filter-date').value;
+            const filterUser = document.getElementById('filter-user').value;
+            const filterStatus = document.getElementById('filter-status').value;
+
+            // Sorting otomatis: data absensi terbaru berada paling atas
+            let sortedData = [...attendanceData].sort((a, b) => {
+                let timeA = a.timestamp || 0;
+                let timeB = b.timestamp || 0;
+                if (timeA !== timeB) return timeB - timeA;
+                
+                let dateA = a.date.split('/').reverse().join('');
+                let dateB = b.date.split('/').reverse().join('');
+                return dateB.localeCompare(dateA); 
+            });
+
+            let filtered = sortedData.filter(r => {
+                let matchUser = filterUser === 'ALL' || r.userId === filterUser;
+                let matchStatus = filterStatus === 'ALL' || r.status === filterStatus;
+                let matchDate = true;
+                if (filterDate) {
+                    let parts = filterDate.split('-');
+                    let formatted = `${parts[2]}/${parts[1]}/${parts[0]}`;
+                    matchDate = r.date === formatted;
+                }
+                // Hanya tampilkan jika sudah di-absen (memiliki status selain "Belum Check In" / record sudah diubah)
+                let isRelevant = r.checkInTime || r.checkOutTime || r.status !== 'Belum Check In';
+                
+                return matchUser && matchStatus && matchDate && isRelevant;
+            });
+
+            const tbody = document.getElementById('history-table-tbody');
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400 font-medium">Belum ada riwayat absensi terbaru.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((r, idx) => {
+                let tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-all cursor-pointer";
+                tr.onclick = () => openEditModalById(r.id);
+                tr.innerHTML = `
+                    <td class="p-4 font-bold text-slate-500">${idx + 1}</td>
+                    <td class="p-4 font-semibold text-slate-900 dark:text-slate-100">${r.userName}</td>
+                    <td class="p-4"><div class="font-bold text-slate-800 dark:text-slate-200">${r.date}</div><div class="text-[11px] text-slate-400">${r.day}</div></td>
+                    <td class="p-4"><span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">${r.shift}</span></td>
+                    <td class="p-4 font-mono font-semibold text-emerald-700 dark:text-emerald-400">${r.checkInTime || '-'}</td>
+                    <td class="p-4 font-mono font-semibold text-violet-700 dark:text-violet-400">${r.checkOutTime || '-'}</td>
+                    <td class="p-4 font-mono font-medium text-slate-600 dark:text-slate-400">${r.checkInTime && r.checkOutTime ? '9j 0m' : '-'}</td>
+                    <td class="p-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${getStatusBadgeClass(r.status)}">${r.status}</span></td>
+                    <td class="p-4 text-center space-x-2 whitespace-nowrap" onclick="event.stopPropagation()">
+                        <button onclick="openEditModalById('${r.id}')" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-xl font-bold text-xs transition-all">
+                            <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        window.openEditModalById = function(recordId) {
+            const record = attendanceData.find(r => r.id === recordId);
+            if (!record) return;
+
+            document.getElementById('edit-record-id').value = record.id;
+            document.getElementById('edit-modal-subtitle').innerText = `${record.userName} — ${record.date} (${record.day})`;
+            document.getElementById('edit-shift').value = record.shift;
+            document.getElementById('edit-checkin').value = record.checkInTime || '';
+            document.getElementById('edit-checkout').value = record.checkOutTime || '';
+            document.getElementById('edit-status').value = record.status;
+
+            document.getElementById('edit-sidebar-backdrop').classList.remove('hidden');
+            document.getElementById('edit-sidebar').classList.remove('translate-x-full');
+        }
+
+        window.closeEditModal = function() {
+            document.getElementById('edit-sidebar').classList.add('translate-x-full');
+            document.getElementById('edit-sidebar-backdrop').classList.add('hidden');
+        }
+
+        window.saveEditRecord = async function() {
+            const recordId = document.getElementById('edit-record-id').value;
+            const newShift = document.getElementById('edit-shift').value;
+            const newCheckIn = document.getElementById('edit-checkin').value.trim();
+            const newCheckOut = document.getElementById('edit-checkout').value.trim();
+            const newStatus = document.getElementById('edit-status').value;
+
+            let record = attendanceData.find(r => r.id === recordId);
+            if (!record) return;
+
+            record.shift = newShift;
+            record.checkInTime = newCheckIn || null;
+            record.checkOutTime = newCheckOut || null;
+            record.status = newStatus;
+
+            if (useFirebase && db) {
+                try {
+                   await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance_realtime_records', recordId), record, { merge: true });
+                } catch (e) {
+                    console.error(e);
+                }
+            } else {
+                saveStorageData(attendanceData);
+                initAppUI();
+            }
+            closeEditModal();
+            showToast("✓ Perubahan absensi berhasil disimpan!", "emerald");
+        }
+
+        window.confirmResetData = function() {
+            document.getElementById('reset-modal-backdrop').classList.remove('hidden');
+        }
+
+        window.closeResetModal = function() {
+            document.getElementById('reset-modal-backdrop').classList.add('hidden');
+        }
+
+        window.executeResetData = async function() {
+            closeResetModal();
+            attendanceData = [];
+            // Reset cloud collection is complex without backend logic, so for simplicity we just clear local cache.
+            saveStorageData(attendanceData);
+            initAppUI();
+            showToast("✓ Seluruh data riwayat berhasil dikosongkan (di perangkat ini)!", "emerald");
+        }
+
+        window.openCheckInOutInput = function() {
+            const todayStr = getTodayDateStr();
+            let record = attendanceData.find(r => r.userId === currentUser && r.date === todayStr);
+            if (!record) {
+                const recordId = `${currentUser}_${todayStr.replace(/\//g, '_')}`;
+                record = {
+                    id: recordId, userId: currentUser, userName: users[currentUser].name, date: todayStr, day: getDayName(todayStr), shift: 'Pagi', checkInTime: null, checkOutTime: null, status: 'Belum Check In', timestamp: new Date().getTime()
+                };
+                attendanceData.push(record);
+                saveStorageData(attendanceData);
+            }
+            openEditModalById(record.id);
+        }
+
+        window.downloadOfficialExcel = function() {
+            if (typeof XLSX === 'undefined') {
+                showToast("⚠️ Library Excel belum termuat.", "amber");
+                return;
+            }
+            const wb = XLSX.utils.book_new();
+            
+            const monthYearText = getCurrentMonthYearStr();
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const monthStr = String(month + 1).padStart(2, '0');
+
+            let wsData = [
+                [`LAPORAN RESMI BULANAN - ${monthYearText.toUpperCase()}`],
+                ["IT Support Attendance - DigiServe"],
+                [],
+                ["Tanggal", "Hari", "Deka Rahmat S (Check-In)", "Deka Rahmat S (Check-Out)", "Deka Rahmat S (Status)", "Break Time", "Dwi Kurniawan (Check-In)", "Dwi Kurniawan (Check-Out)", "Dwi Kurniawan (Status)"]
+            ];
+
+            let merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } }];
+
+            for (let i = 1; i <= daysInMonth; i++) {
+                let dateStr = `${String(i).padStart(2, '0')}/${monthStr}/${year}`;
+                let dayName = getDayName(dateStr);
+                let rDeka = attendanceData.find(r => r.date === dateStr && r.userId === 'u2') || {};
+                let rDwi = attendanceData.find(r => r.date === dateStr && r.userId === 'u1') || {};
+                
+                let isWeekend = (dayName === 'Sabtu' || dayName === 'Minggu');
+                
+                if (isWeekend) {
+                    wsData.push([dateStr, dayName, '-', '-', 'Libur', '12:00 - 13:00', '-', '-', 'Libur']);
+                } else {
+                    wsData.push([
+                        dateStr, dayName,
+                        rDeka.checkInTime || '-', rDeka.checkOutTime || '-', rDeka.status || 'Belum Check In',
+                        '12:00 - 13:00',
+                        rDwi.checkInTime || '-', rDwi.checkOutTime || '-', rDwi.status || 'Belum Check In'
+                    ]);
+                }
+            }
+
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            ws['!merges'] = merges;
+            XLSX.utils.book_append_sheet(wb, ws, `Laporan ${monthYearText}`);
+            XLSX.writeFile(wb, `Absensi_IT_Support_${monthYearText.replace(' ', '_')}.xlsx`);
+            showToast("✓ File Excel berhasil di-download!", "emerald");
+        }
+
+        function showToast(message, type = 'emerald') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            let bgClass = type === 'emerald' ? 'bg-emerald-900 text-emerald-100 border-emerald-700' : 
+                          type === 'amber' ? 'bg-amber-900 text-amber-100 border-amber-700' : 'bg-violet-900 text-violet-100 border-violet-700';
+
+            toast.className = `pointer-events-auto px-5 py-4 rounded-2xl shadow-2xl border ${bgClass} text-xs font-semibold flex items-center space-x-3 transform translate-y-2 opacity-0 transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-check text-base"></i><div class="whitespace-pre-line">${message}</div>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function updateRealtimeClock() {
+            const now = new Date();
+            document.getElementById('header-clock').innerText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} WIB`;
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const dateStr = now.toLocaleDateString('id-ID', options);
+            document.getElementById('header-date').innerText = dateStr;
+            document.getElementById('display-date-str').innerText = dateStr;
+        }
+        setInterval(updateRealtimeClock, 1000);
+
+        function initAppUI() {
+            updateDashboardView();
+            if (currentTab === 'excel-view') renderExcelViewTable();
+            if (currentTab === 'history') renderHistoryTable();
+        }
+
+        window.onload = function() {
+            initTheme();
+            updateRealtimeClock();
+            initFirebase();
+        };
+    </script>
+</body>
+</html>
